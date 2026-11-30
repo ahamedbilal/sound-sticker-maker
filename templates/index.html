@@ -1,0 +1,473 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sound Sticker Maker</title>
+<style>
+  :root {
+    --bg: #f4f1ea; --card: #fffdf8; --ink: #1d1b16; --muted: #6f6a5e;
+    --line: #e3ddcf; --accent: #128c5e; --accent-ink: #fff; --accent-soft: #dff3e9;
+    --err: #b3261e; --warn: #9a6400; --check1: #ece7dc; --check2: #f8f5ee;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #12130f; --card: #1b1c17; --ink: #ecebe4; --muted: #9a978b;
+      --line: #2e2f28; --accent: #3ccf8e; --accent-ink: #0b1a12; --accent-soft: #173326;
+      --err: #ff8a80; --warn: #f0b85a; --check1: #24251f; --check2: #2c2d26;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 15px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 880px; margin: 0 auto; padding: 28px 16px 64px; }
+  h1 { font-size: 28px; letter-spacing: -0.02em; margin: 0 0 4px; }
+  h1 span { color: var(--accent); }
+  .sub { color: var(--muted); margin: 0 0 20px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+    padding: 20px; margin-bottom: 16px; }
+  .step { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em;
+    color: var(--muted); margin: 0 0 12px; display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+  .tabs { display: inline-flex; background: var(--bg); border-radius: 10px; padding: 3px; margin-bottom: 14px; }
+  .tabs button { border: 0; background: none; color: var(--muted); padding: 7px 14px; border-radius: 8px;
+    font: inherit; font-weight: 600; cursor: pointer; }
+  .tabs button.on { background: var(--card); color: var(--ink); box-shadow: 0 1px 2px #0002; }
+  .tabs.big { display: flex; margin-bottom: 16px; }
+  .tabs.big button { flex: 1; padding: 10px; font-size: 15px; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  input[type=url], input[type=text], input[type=tel], input[type=number], textarea, select {
+    min-width: 0; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line);
+    background: var(--bg); color: var(--ink); font: inherit; }
+  input[type=url] { flex: 1 1 260px; }
+  textarea { width: 100%; min-height: 130px; resize: vertical; font-family: ui-monospace, monospace; font-size: 13px; }
+  .btn { border: 0; border-radius: 10px; padding: 10px 18px; font: inherit; font-weight: 700;
+    background: var(--accent); color: var(--accent-ink); cursor: pointer; text-decoration: none; display: inline-block; }
+  .btn.ghost { background: var(--accent-soft); color: var(--ink); font-weight: 600; }
+  .btn.small { padding: 6px 12px; font-size: 13px; }
+  .btn:disabled { opacity: .5; cursor: wait; }
+  .drop { border: 2px dashed var(--line); border-radius: 12px; padding: 24px; text-align: center;
+    color: var(--muted); cursor: pointer; }
+  .drop.over { border-color: var(--accent); background: var(--accent-soft); }
+  .hidden { display: none !important; }
+  .err { color: var(--err); white-space: pre-wrap; font-size: 13px; margin-top: 8px; }
+  .ok { color: var(--accent); font-size: 13px; margin-top: 8px; }
+  .status { color: var(--muted); font-size: 13px; margin-top: 10px; }
+  video { width: 100%; max-height: 420px; border-radius: 12px; background: #000; display: block; }
+  .meta { color: var(--muted); font-size: 13px; margin: 8px 0 14px; overflow-wrap: anywhere; }
+  label.field { display: block; font-weight: 600; font-size: 14px; margin: 12px 0 4px; }
+  label.field output { float: right; font-variant-numeric: tabular-nums; color: var(--accent); }
+  input[type=range] { width: 100%; accent-color: var(--accent); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0 12px; }
+  .grid select, .grid input { width: 100%; }
+  .check { display: flex; gap: 8px; align-items: center; font-size: 14px; margin-top: 12px; }
+  .results { display: grid; grid-template-columns: 220px 1fr; gap: 20px; align-items: start; }
+  @media (max-width: 600px) { .results { grid-template-columns: 1fr; } }
+  .stage { width: 220px; height: 220px; border-radius: 14px; cursor: pointer; position: relative;
+    background: conic-gradient(var(--check1) 25%, var(--check2) 0 50%, var(--check1) 0 75%, var(--check2) 0) 0 0/20px 20px; }
+  .stage img { width: 100%; height: 100%; object-fit: contain; }
+  .stage .badge { position: absolute; right: 8px; bottom: 8px; background: #000a; color: #fff;
+    border-radius: 99px; padding: 4px 9px; font-size: 12px; }
+  .files { list-style: none; padding: 0; margin: 0 0 14px; }
+  .files li { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0;
+    border-bottom: 1px solid var(--line); font-size: 14px; }
+  .files a { color: var(--accent); font-weight: 600; text-decoration: none; }
+  .kb { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .note { font-size: 13px; color: var(--muted); }
+  .pill { font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 99px; background: var(--bg);
+    color: var(--muted); text-transform: none; letter-spacing: 0; }
+  .pill.on { background: var(--accent-soft); color: var(--accent); }
+  .pill.warn { color: var(--warn); }
+  .link { display: grid; grid-template-columns: auto 1fr; gap: 20px; align-items: start; }
+  @media (max-width: 600px) { .link { grid-template-columns: 1fr; } }
+  .link img { width: 200px; height: 200px; border-radius: 10px; background: #fff; padding: 6px; }
+  .code { font: 700 28px/1.2 ui-monospace, monospace; letter-spacing: .15em; color: var(--accent); margin: 8px 0; }
+  ol.steps { padding-left: 20px; margin: 6px 0 0; font-size: 14px; }
+  .bulk-list { list-style: none; padding: 0; margin: 14px 0 0; }
+  .bulk-list li { display: grid; grid-template-columns: 56px 1fr auto; gap: 12px; align-items: center;
+    padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .bulk-list .thumb { width: 56px; height: 56px; border-radius: 8px; cursor: pointer;
+    background: conic-gradient(var(--check1) 25%, var(--check2) 0 50%, var(--check1) 0 75%, var(--check2) 0) 0 0/12px 12px; }
+  .bulk-list .thumb img { width: 100%; height: 100%; object-fit: contain; }
+  .bulk-list .lbl { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bulk-list .st { font-size: 12px; color: var(--muted); }
+  .bulk-list .st.error { color: var(--err); white-space: normal; }
+  .spinner { display: inline-block; width: 13px; height: 13px; border: 2px solid currentColor;
+    border-right-color: transparent; border-radius: 50%; animation: spin .7s linear infinite; vertical-align: -2px; margin-right: 6px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  code { font-size: 13px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Sound <span>Sticker</span> Maker</h1>
+  <p class="sub">YouTube / TikTok links or your own videos → WhatsApp stickers with sound, sent straight to your chat.</p>
+
+  <!-- WhatsApp connection -->
+  <section class="card" id="waCard">
+    <p class="step">WhatsApp <span class="pill" id="waPill">checking…</span></p>
+    <div id="waOn" class="hidden">
+      <div class="row" style="justify-content:space-between">
+        <div>Linked as <b id="waMe"></b></div>
+        <button class="btn ghost small" id="waLogout">Unlink</button>
+      </div>
+      <label class="field">Send stickers to</label>
+      <div class="row">
+        <input type="tel" id="sendTo" placeholder="me (your own chat)  or  94771234567" style="flex:1 1 240px">
+      </div>
+      <p class="note">Leave empty to send to yourself ("Message yourself" chat). On your phone, tap the sticker and choose <b>Add to Favourites</b>.</p>
+    </div>
+    <div id="waLink" class="hidden">
+      <div class="link">
+        <img id="waQr" alt="WhatsApp QR code">
+        <div>
+          <b>Link this app as a WhatsApp device</b>
+          <ol class="steps">
+            <li>On a computer screen: WhatsApp → ⋮ → <b>Linked devices</b> → <b>Link a device</b> → scan the QR.</li>
+            <li>On this phone (can't scan your own screen): enter your number below, get a code, then in WhatsApp → Linked devices → Link a device → <b>Link with phone number instead</b> → type the code.</li>
+          </ol>
+          <div class="row" style="margin-top:10px">
+            <input type="tel" id="pairPhone" placeholder="94771234567 (with country code)" style="flex:1 1 200px">
+            <button class="btn small" id="pairBtn">Get code</button>
+          </div>
+          <div class="code hidden" id="pairCode"></div>
+          <div class="err" id="pairErr"></div>
+        </div>
+      </div>
+    </div>
+    <div id="waOff" class="hidden"><p class="note" id="waOffMsg"></p></div>
+  </section>
+
+  <!-- Pack info -->
+  <section class="card">
+    <p class="step">Sticker info</p>
+    <div class="grid">
+      <div><label class="field">Pack name</label><input type="text" id="pack" placeholder="Sound Stickers" maxlength="60"></div>
+      <div><label class="field">Author</label><input type="text" id="author" placeholder="Your name" maxlength="60"></div>
+      <div><label class="field">Emoji</label><input type="text" id="emojis" placeholder="😂" maxlength="12"></div>
+    </div>
+    <p class="note">Shown when someone taps the sticker in WhatsApp.</p>
+  </section>
+
+  <div class="tabs big"><button class="on" data-mode="single">Single sticker</button><button data-mode="bulk">Bulk</button></div>
+
+  <!-- ===================== SINGLE ===================== -->
+  <div id="mode-single">
+    <section class="card">
+      <p class="step">1 · Source</p>
+      <div class="tabs" id="srcTabs"><button class="on" data-tab="link">Link</button><button data-tab="file">Video file</button></div>
+      <div id="tab-link" class="row">
+        <input type="url" id="url" placeholder="https://www.youtube.com/shorts/…  or  https://www.tiktok.com/@…/video/…">
+        <button class="btn" id="loadUrl">Load</button>
+      </div>
+      <div id="tab-file" class="hidden">
+        <div class="drop" id="drop">Drop a video here or <u>choose a file</u><input type="file" id="file" accept="video/*" hidden></div>
+      </div>
+      <div class="status hidden" id="loadStatus"></div>
+      <div class="err" id="loadErr"></div>
+    </section>
+
+    <section class="card hidden" id="trimCard">
+      <p class="step">2 · Pick the moment</p>
+      <video id="video" controls playsinline preload="metadata"></video>
+      <div class="meta" id="meta"></div>
+      <div class="row">
+        <button class="btn ghost" id="setStart">Start here (current time)</button>
+        <button class="btn ghost" id="previewSel">▶ Preview selection</button>
+      </div>
+      <label class="field">Start <output id="startOut">0.0 s</output></label>
+      <input type="range" id="start" min="0" step="0.1" value="0">
+      <label class="field">Length <output id="durOut">5.0 s</output></label>
+      <input type="range" id="dur" min="0.5" max="10" step="0.1" value="5">
+      <div class="grid" style="margin-top:6px">
+        <div><label class="field">Framing</label>
+          <select id="fit"><option value="crop">Crop to square (fill)</option><option value="pad">Fit whole frame (transparent bars)</option></select></div>
+        <div><label class="field">Smoothness</label>
+          <select id="fps"><option value="20">20 fps</option><option value="15" selected>15 fps</option><option value="10">10 fps (smaller)</option></select></div>
+      </div>
+      <label class="check"><input type="checkbox" id="norm" checked> Boost &amp; even out volume</label>
+      <div class="row" style="margin-top:16px"><button class="btn" id="make">Make sound sticker</button></div>
+      <div class="status hidden" id="makeStatus"></div>
+      <div class="err" id="makeErr"></div>
+    </section>
+
+    <section class="card hidden" id="resultCard">
+      <p class="step">3 · Your sticker</p>
+      <div class="results">
+        <div>
+          <div class="stage" id="stage" title="Tap to play with sound"><img id="stickerImg" alt="sticker preview"><span class="badge" id="badge">🔊 tap</span></div>
+        </div>
+        <div>
+          <div class="row" style="margin-bottom:14px">
+            <button class="btn" id="sendBtn">Send to WhatsApp</button>
+            <a class="btn ghost" id="zip" href="#">Download all (.zip)</a>
+          </div>
+          <div class="status hidden" id="sendStatus"></div>
+          <div class="ok" id="sendOk"></div>
+          <div class="err" id="sendErr"></div>
+          <ul class="files" id="files"></ul>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ===================== BULK ===================== -->
+  <div id="mode-bulk" class="hidden">
+    <section class="card">
+      <p class="step">Links (one per line)</p>
+      <textarea id="bulkLinks" placeholder="https://www.tiktok.com/@user/video/123
+https://youtu.be/abc 1:05 6      ← optional start and length
+https://www.youtube.com/shorts/xyz 12.5"></textarea>
+      <p class="note">Optional after each link: <b>start</b> (seconds or m:ss) and <b>length</b> (≤ 10 s). Otherwise the defaults below are used.</p>
+      <label class="field">…and/or video files</label>
+      <div class="drop" id="bulkDrop">Drop videos here or <u>choose files</u><input type="file" id="bulkFiles" accept="video/*" multiple hidden></div>
+      <div class="note" id="bulkFileList"></div>
+      <div class="grid" style="margin-top:6px">
+        <div><label class="field">Default start (s)</label><input type="number" id="bStart" value="0" min="0" step="0.5"></div>
+        <div><label class="field">Default length (s)</label><input type="number" id="bDur" value="5" min="1" max="10" step="0.5"></div>
+        <div><label class="field">Framing</label>
+          <select id="bFit"><option value="crop">Crop to square</option><option value="pad">Fit whole frame</option></select></div>
+      </div>
+      <label class="check"><input type="checkbox" id="bSend" checked> Send each sticker to WhatsApp when ready</label>
+      <div class="row" style="margin-top:14px"><button class="btn" id="bulkGo">Make all</button></div>
+      <div class="err" id="bulkErr"></div>
+    </section>
+
+    <section class="card hidden" id="bulkCard">
+      <p class="step">Progress <span class="pill" id="bulkCount"></span></p>
+      <div class="row">
+        <button class="btn ghost small" id="bulkSendAll">Send all to WhatsApp</button>
+        <button class="btn ghost small" id="bulkZip">Download all (.zip)</button>
+      </div>
+      <ul class="bulk-list" id="bulkList"></ul>
+    </section>
+  </div>
+  <audio id="audio"></audio>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const store = {
+  get(k) { try { return localStorage.getItem('ssm.' + k) || ''; } catch { return ''; } },
+  set(k, v) { try { localStorage.setItem('ssm.' + k, v); } catch {} },
+};
+let job = null, duration = 0, previewTimer = null, waState = 'offline';
+
+async function call(url, opts) {
+  const r = await fetch(url, opts);
+  let data; try { data = await r.json(); } catch { throw new Error(`Server error (${r.status})`); }
+  if (!r.ok || data.error && !('state' in data)) throw new Error(data.error || `Error ${r.status}`);
+  return data;
+}
+const post = (url, body) => call(url, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+function busy(el, msg) { el.innerHTML = msg ? `<span class="spinner"></span>${msg}` : ''; el.classList.toggle('hidden', !msg); }
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// ---------------- remembered fields
+for (const id of ['pack', 'author', 'emojis', 'sendTo']) {
+  $(id).value = store.get(id);
+  $(id).addEventListener('input', () => store.set(id, $(id).value));
+}
+const packOpts = () => ({pack: $('pack').value.trim(), author: $('author').value.trim(), emojis: $('emojis').value.trim()});
+const target = () => $('sendTo').value.trim() || 'me';
+
+// ---------------- WhatsApp status
+async function refreshWA() {
+  let s;
+  try { s = await (await fetch('/api/wa/status')).json(); } catch { s = {state: 'offline'}; }
+  waState = s.state;
+  const pill = $('waPill');
+  pill.className = 'pill' + (s.state === 'connected' ? ' on' : s.state === 'need_link' ? ' warn' : '');
+  pill.textContent = {connected: 'linked', need_link: 'not linked', offline: 'service off'}[s.state] || s.state;
+  $('waOn').classList.toggle('hidden', s.state !== 'connected');
+  $('waLink').classList.toggle('hidden', s.state !== 'need_link');
+  $('waOff').classList.toggle('hidden', ['connected', 'need_link'].includes(s.state));
+  if (s.state === 'connected') $('waMe').textContent = '+' + s.me.id.split('@')[0].split(':')[0];
+  if (s.state === 'need_link' && s.qr) $('waQr').src = s.qr;
+  $('waOffMsg').textContent = s.state === 'offline'
+    ? 'The WhatsApp service isn\'t running. Start the app with ./run.sh (it starts both).'
+    : 'Connecting to WhatsApp…';
+  if (s.state === 'connected') $('pairCode').classList.add('hidden');
+}
+refreshWA(); setInterval(refreshWA, 3000);
+
+$('pairBtn').onclick = async () => {
+  $('pairErr').textContent = ''; $('pairBtn').disabled = true;
+  try {
+    const r = await post('/api/wa/pair', {phone: $('pairPhone').value});
+    $('pairCode').textContent = r.code.replace(/(.{4})(.{4})/, '$1-$2');
+    $('pairCode').classList.remove('hidden');
+  } catch (e) { $('pairErr').textContent = e.message; }
+  finally { $('pairBtn').disabled = false; }
+};
+$('waLogout').onclick = async () => {
+  if (!confirm('Unlink this app from your WhatsApp?')) return;
+  await post('/api/wa/logout', {}).catch(() => {}); refreshWA();
+};
+
+// ---------------- mode tabs
+document.querySelectorAll('.tabs.big button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.tabs.big button').forEach(x => x.classList.toggle('on', x === b));
+  $('mode-single').classList.toggle('hidden', b.dataset.mode !== 'single');
+  $('mode-bulk').classList.toggle('hidden', b.dataset.mode !== 'bulk');
+});
+document.querySelectorAll('#srcTabs button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('#srcTabs button').forEach(x => x.classList.toggle('on', x === b));
+  $('tab-link').classList.toggle('hidden', b.dataset.tab !== 'link');
+  $('tab-file').classList.toggle('hidden', b.dataset.tab !== 'file');
+});
+
+// ---------------- single: load
+function loaded(m) {
+  job = m.job; duration = m.duration;
+  $('video').src = m.preview;
+  $('meta').textContent = `${m.title} · ${m.duration.toFixed(1)} s · ${m.width}×${m.height}` + (m.has_audio ? '' : ' · ⚠ no audio track');
+  $('start').max = Math.max(0, duration - 0.5).toFixed(1);
+  $('start').value = 0; syncLabels();
+  $('trimCard').classList.remove('hidden'); $('resultCard').classList.add('hidden');
+  $('trimCard').scrollIntoView({behavior: 'smooth', block: 'start'});
+}
+async function load(fn, msg) {
+  $('loadErr').textContent = ''; busy($('loadStatus'), msg); $('loadUrl').disabled = true;
+  try { loaded(await fn()); } catch (e) { $('loadErr').textContent = e.message; }
+  finally { busy($('loadStatus')); $('loadUrl').disabled = false; }
+}
+$('loadUrl').onclick = () => load(() => post('/api/load-url', {url: $('url').value}), 'Downloading video…');
+$('url').onkeydown = e => { if (e.key === 'Enter') $('loadUrl').click(); };
+function uploadFile(f) {
+  if (!f) return;
+  const fd = new FormData(); fd.append('file', f);
+  load(() => call('/api/upload', {method: 'POST', body: fd}), `Uploading ${esc(f.name)}…`);
+}
+function dropZone(zone, input, onFiles) {
+  zone.onclick = () => input.click();
+  input.onchange = e => onFiles([...e.target.files]);
+  ['dragover', 'dragenter'].forEach(t => zone.addEventListener(t, e => { e.preventDefault(); zone.classList.add('over'); }));
+  ['dragleave', 'drop'].forEach(t => zone.addEventListener(t, e => { e.preventDefault(); zone.classList.remove('over'); }));
+  zone.addEventListener('drop', e => onFiles([...e.dataTransfer.files]));
+}
+dropZone($('drop'), $('file'), fs => uploadFile(fs[0]));
+
+// ---------------- single: trim
+function syncLabels() {
+  const s = +$('start').value, d = Math.min(+$('dur').value, Math.max(0.5, duration - s));
+  $('startOut').textContent = `${s.toFixed(1)} s`;
+  $('durOut').textContent = `${d.toFixed(1)} s  (${s.toFixed(1)} → ${(s + d).toFixed(1)})`;
+}
+$('start').oninput = () => { syncLabels(); $('video').currentTime = +$('start').value; };
+$('dur').oninput = syncLabels;
+$('setStart').onclick = () => { $('start').value = Math.min($('video').currentTime, +$('start').max).toFixed(1); syncLabels(); };
+$('previewSel').onclick = () => {
+  const v = $('video'), s = +$('start').value, end = s + +$('dur').value;
+  clearInterval(previewTimer); v.currentTime = s; v.play();
+  previewTimer = setInterval(() => { if (v.currentTime >= end || v.paused) { v.pause(); clearInterval(previewTimer); } }, 50);
+};
+
+// ---------------- single: make + send
+$('make').onclick = async () => {
+  $('makeErr').textContent = ''; busy($('makeStatus'), 'Encoding sticker, sound and clip…');
+  $('make').disabled = true; $('video').pause();
+  try {
+    showResult(await post('/api/make', {job, start: +$('start').value, duration: +$('dur').value,
+      fit: $('fit').value, fps: +$('fps').value, normalize: $('norm').checked, ...packOpts()}));
+  } catch (e) { $('makeErr').textContent = e.message; }
+  finally { busy($('makeStatus')); $('make').disabled = false; }
+};
+function showResult(r) {
+  const bust = '?t=' + Date.now();
+  $('stickerImg').src = r.sticker + bust;
+  $('stage').dataset.sound = r.sound ? r.sound + bust : '';
+  $('badge').textContent = r.sound ? '🔊 tap' : '🔇 no sound';
+  $('files').innerHTML = r.files.map(f =>
+    `<li><a href="${f.url}?dl=1">${esc(f.name)}</a><span class="kb">${f.kb} KB</span></li>`).join('');
+  $('zip').href = r.zip + '?dl=1';
+  $('sendOk').textContent = ''; $('sendErr').textContent = '';
+  $('resultCard').classList.remove('hidden');
+  $('resultCard').scrollIntoView({behavior: 'smooth', block: 'start'});
+}
+function playSticker(img, sound) {
+  img.src = img.src.replace(/\?t=\d+/, '?t=' + Date.now());
+  const a = $('audio');
+  if (sound) { a.src = sound; a.currentTime = 0; a.play(); }
+}
+$('stage').onclick = () => playSticker($('stickerImg'), $('stage').dataset.sound);
+
+async function sendJob(j) {
+  if (waState !== 'connected') throw new Error('Link WhatsApp first (card at the top).');
+  return post('/api/send', {job: j, to: target()});
+}
+$('sendBtn').onclick = async () => {
+  $('sendErr').textContent = ''; $('sendOk').textContent = '';
+  busy($('sendStatus'), 'Sending…'); $('sendBtn').disabled = true;
+  try {
+    const r = await sendJob(job);
+    $('sendOk').textContent = `✓ Sent${r.sound ? ' with sound' : ''} to ${target() === 'me' ? 'your own chat' : '+' + r.to.split('@')[0]}.`;
+  } catch (e) { $('sendErr').textContent = e.message; }
+  finally { busy($('sendStatus')); $('sendBtn').disabled = false; }
+};
+
+// ---------------- bulk
+let bulkFiles = [], batch = null, bulkTimer = null;
+dropZone($('bulkDrop'), $('bulkFiles'), fs => {
+  bulkFiles = bulkFiles.concat(fs.filter(f => f.type.startsWith('video/') || /\.(mp4|mov|mkv|webm|avi|3gp|m4v)$/i.test(f.name)));
+  $('bulkFileList').textContent = bulkFiles.length ? `${bulkFiles.length} file(s): ` + bulkFiles.map(f => f.name).join(', ') : '';
+});
+$('bulkGo').onclick = async () => {
+  $('bulkErr').textContent = '';
+  const send = $('bSend').checked;
+  if (send && waState !== 'connected') { $('bulkErr').textContent = 'Link WhatsApp first, or untick "Send each sticker".'; return; }
+  const fd = new FormData();
+  fd.append('links', $('bulkLinks').value);
+  bulkFiles.forEach(f => fd.append('files', f));
+  fd.append('opts', JSON.stringify({start: +$('bStart').value, duration: +$('bDur').value, fit: $('bFit').value,
+    fps: 15, normalize: true, send, to: target(), ...packOpts()}));
+  $('bulkGo').disabled = true;
+  try {
+    batch = (await call('/api/bulk', {method: 'POST', body: fd})).batch;
+    bulkFiles = []; $('bulkFileList').textContent = '';
+    $('bulkCard').classList.remove('hidden');
+    clearInterval(bulkTimer); bulkTimer = setInterval(pollBulk, 1500); pollBulk();
+  } catch (e) { $('bulkErr').textContent = e.message; $('bulkGo').disabled = false; }
+};
+const stateText = {queued: 'Waiting…', downloading: 'Downloading…', encoding: 'Encoding…', sending: 'Sending…'};
+async function pollBulk() {
+  const b = await call('/api/bulk/' + batch).catch(() => null);
+  if (!b) return;
+  const done = b.items.filter(i => i.state === 'done').length, errs = b.items.filter(i => i.state === 'error').length;
+  $('bulkCount').textContent = `${done}/${b.items.length} done` + (errs ? ` · ${errs} failed` : '');
+  $('bulkList').innerHTML = b.items.map((it, i) => {
+    const r = it.result;
+    const thumb = r ? `<div class="thumb" data-i="${i}"><img src="${r.sticker}?t=1" alt=""></div>` : `<div class="thumb"></div>`;
+    const st = it.state === 'error' ? `<div class="st error">✗ ${esc(it.error)}</div>`
+      : it.state === 'done' ? `<div class="st">✓ Ready${it.sent ? ' · sent' : ''}${r && !r.has_audio ? ' · no sound in source' : ''}</div>`
+      : `<div class="st"><span class="spinner"></span>${stateText[it.state] || it.state}</div>`;
+    const act = r ? `<button class="btn ghost small" data-send="${it.job}">${it.sent ? 'Send again' : 'Send'}</button>` : '';
+    return `<li>${thumb}<div style="min-width:0"><div class="lbl">${esc(r ? r.title : it.label)}</div>${st}</div>${act}</li>`;
+  }).join('');
+  $('bulkList').querySelectorAll('.thumb[data-i]').forEach(t => t.onclick = () => {
+    const r = b.items[+t.dataset.i].result; playSticker(t.querySelector('img'), r.sound);
+  });
+  $('bulkList').querySelectorAll('[data-send]').forEach(btn => btn.onclick = async () => {
+    btn.disabled = true; btn.textContent = 'Sending…';
+    try { await sendJob(btn.dataset.send); btn.textContent = 'Sent ✓'; }
+    catch (e) { btn.textContent = 'Retry'; alert(e.message); }
+    finally { btn.disabled = false; }
+  });
+  window._lastBatch = b;
+  if (b.finished) { clearInterval(bulkTimer); $('bulkGo').disabled = false; }
+}
+$('bulkSendAll').onclick = async () => {
+  const b = window._lastBatch; if (!b) return;
+  const ready = b.items.filter(i => i.state === 'done');
+  $('bulkSendAll').disabled = true;
+  for (const [n, it] of ready.entries()) {
+    $('bulkSendAll').textContent = `Sending ${n + 1}/${ready.length}…`;
+    try { await sendJob(it.job); } catch (e) { alert(e.message); break; }
+  }
+  $('bulkSendAll').textContent = 'Send all to WhatsApp'; $('bulkSendAll').disabled = false;
+};
+$('bulkZip').onclick = async () => {
+  const r = await post(`/api/bulk/${batch}/zip`, {}); location.href = r.url;
+};
+</script>
+</body>
+</html>
